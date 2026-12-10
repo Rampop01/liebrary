@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { START_LIVES, avatarOf, bagCount, botOf } from "./config";
+import { START_LIVES, avatarOf, botOf } from "./config";
 import { settings, setSetting, startMusic } from "./sfx";
 import { type Profile, getProfile, short } from "./chain";
 
 export type Toast = { kind: "info" | "error"; text: string } | null;
 
-/** A neumorphic letter tile. */
+/** A letter on a book spine. Each letter keeps its own cloth colour, so a word reads like a row of books. */
 export function Tile(props: {
   ch?: string;
   hidden?: boolean;
@@ -16,15 +16,15 @@ export function Tile(props: {
   title?: string;
 }) {
   const { ch, hidden, size = "m", state = "", onClick, delay = 0, title } = props;
+  const cloth = ch ? (ch.charCodeAt(0) * 7) % 6 : 0;
   return (
     <span
-      className={`tile ${size} ${hidden ? "hidden" : ""} ${state} ${onClick ? "clickable" : ""}`}
+      className={`tile book c${cloth} ${size} ${hidden ? "hidden" : ""} ${state} ${onClick ? "clickable" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
       onClick={onClick}
       title={title}
     >
-      {hidden ? "" : ch}
-      {!hidden && ch && /^[A-Z]$/.test(ch) && bagCount(ch) > 0 && size !== "s" && <sub>{bagCount(ch)}</sub>}
+      <b>{hidden ? "" : ch}</b>
     </span>
   );
 }

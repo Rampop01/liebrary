@@ -365,3 +365,145 @@ input:focus { outline: 2px solid rgba(242, 201, 107, 0.35); }
 .close-x { position: absolute; top: 12px; right: 14px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; background: var(--base); color: var(--dim); font-weight: 900; box-shadow: var(--raise-s); }
 .close-x:hover { color: var(--ink); }
 .verdict .tap-hint { margin: 0; font-size: 12px; color: var(--dim); }
+
+/* ═════════════════════ LIBRARY THEME ═════════════════════
+   Walnut shelves, leather, brass and a green banker's lamp. Letters are book spines. */
+:root {
+  --base: #211b16;
+  --base2: #271f19;
+  --hi: #2f271f;
+  --lo: #120e0b;
+  --ink: #f2e8d5;
+  --dim: #a89a85;
+  --gold: #e3b860;
+  --gold2: #b07d32;
+  --cream: #f6ecd6;
+  --coral: #c8463d;
+  --lose: #d9534a;
+  --mint: #6fd39b;
+  --win: #6fd39b;
+  --lamp: #2f6b4f;
+  --wood: #5b3a22;
+  --wood2: #3f2716;
+  background: var(--base);
+}
+body { background: var(--base); }
+h1, h2, h3, .brand, .section-title, .page-head h1, .final-cta h2, .end h1 { font-family: "Playfair Display", Georgia, serif; letter-spacing: 0.3px; }
+.kicker, .rack-label, .claim-by, .timer, .stamp, .step-n, .tag-s { font-family: "Special Elite", "Courier New", monospace; }
+
+/* the room: tall shelves of coloured books in the dark */
+.bg { background: radial-gradient(ellipse 60% 45% at 50% -8%, rgba(255, 214, 140, 0.16), transparent 70%), var(--base); }
+.shelves {
+  opacity: 0.5;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 132px, #2a190d 132px 146px, #120b06 146px 150px),
+    repeating-linear-gradient(90deg, #4a1e22 0 13px, #1f3348 13px 24px, #2d3f24 24px 36px, #5a4320 36px 44px, #3a2440 44px 57px, #1c1612 57px 61px, #522a1a 61px 72px, #263a3a 72px 84px, transparent 84px 92px);
+  mask-image: linear-gradient(90deg, #000 0 8%, transparent 17% 83%, #000 92%);
+}
+.floaters i { color: rgba(227, 184, 96, 0.08); font-family: "Playfair Display", serif; }
+
+/* ── book spines ── */
+.tile.book {
+  --cloth: #6e2a2f;
+  width: 42px; height: 64px; border-radius: 3px 3px 2px 2px; padding: 0; color: #f1d58f; overflow: hidden;
+  font: 900 26px "Playfair Display", Georgia, serif;
+  background:
+    linear-gradient(180deg, transparent 0 8px, rgba(241, 213, 143, 0.75) 8px 10px, transparent 10px 13px, rgba(241, 213, 143, 0.55) 13px 14px, transparent 14px),
+    linear-gradient(0deg, transparent 0 8px, rgba(241, 213, 143, 0.75) 8px 10px, transparent 10px 13px, rgba(241, 213, 143, 0.55) 13px 14px, transparent 14px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 22%, rgba(255, 255, 255, 0.12) 45%, transparent 70%, rgba(0, 0, 0, 0.5)),
+    var(--cloth);
+  box-shadow: 2px 0 0 rgba(0, 0, 0, 0.35), 0 6px 10px rgba(0, 0, 0, 0.5);
+  animation: shelve 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.tile.book::after, .tile.book::before { content: none; }
+.tile.book b { font: inherit; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.tile.book.c0 { --cloth: #6e2a2f; }
+.tile.book.c1 { --cloth: #1f3a5a; }
+.tile.book.c2 { --cloth: #2c4d32; }
+.tile.book.c3 { --cloth: #7a5a22; }
+.tile.book.c4 { --cloth: #4a2c55; }
+.tile.book.c5 { --cloth: #6b3a1e; }
+.tile.book.l { width: 54px; height: 84px; font-size: 34px; }
+.tile.book.s { width: 22px; height: 34px; font-size: 14px; border-radius: 2px; background-size: auto; }
+.tile.book.s { background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 25%, rgba(255, 255, 255, 0.1) 50%, transparent 75%, rgba(0, 0, 0, 0.5)),
+    var(--cloth); }
+.step-visual .tile.book.m { width: 36px; height: 56px; font-size: 22px; }
+@keyframes shelve { from { transform: translateY(-40px) rotate(-6deg); opacity: 0; } }
+
+/* a book you can't see: plain board with a worn label */
+.tile.book.hidden { --cloth: #3b2f25; color: transparent; }
+.tile.book.hidden b::after { content: ""; display: block; width: 50%; height: 26%; margin: auto; border-radius: 2px; background: rgba(241, 213, 143, 0.14); }
+.tile.book.hidden b { display: grid; place-items: center; width: 100%; height: 100%; }
+.tile.book.hidden::before { content: none !important; }
+
+.tile.book.clickable:hover { transform: translateY(-10px); }
+.tile.book.used { transform: translateY(-14px); box-shadow: 0 0 0 2px var(--gold), 0 10px 16px rgba(0, 0, 0, 0.55); }
+.tile.book.hit { box-shadow: 0 0 0 2px var(--mint), 0 0 22px rgba(111, 211, 155, 0.6); color: #fff; }
+.tile.book.miss { --cloth: #8f2a24; box-shadow: 0 0 0 2px #ff7a6e, 0 0 22px rgba(217, 83, 74, 0.6); color: #fff; }
+.tile.book.new { animation: shelve 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+
+/* shelves under every row of books */
+.word, .rack-tiles, .mini-rack, .scene-rack, .rack-row, .claim-row .word, .lives-demo {
+  align-items: flex-end;
+}
+.word, .rack-tiles, .mini-rack, .scene-rack {
+  gap: 3px; padding: 0 10px; position: relative;
+  border-bottom: 9px solid var(--wood); box-shadow: 0 9px 0 -4px var(--wood2), 0 16px 18px -6px rgba(0, 0, 0, 0.6);
+  border-radius: 0 0 3px 3px;
+}
+.mini-rack, .scene-rack { border-bottom-width: 5px; padding: 0 5px; gap: 2px; min-height: 0; }
+.mini-rack .tile.book.s { width: 16px; height: 26px; }
+.scene-rack .tile.book.s { width: 13px; height: 22px; }
+.word .tile.s { margin: 0; }
+.story .word { border-bottom-width: 5px; padding: 0 4px; }
+.story .word .tile.book.s { width: 20px; height: 30px; font-size: 13px; }
+.title-tiles .word { padding: 0 14px; }
+.title-tiles .tile.book.l { width: 66px; height: 104px; font-size: 44px; }
+.title-tiles .tile:nth-child(odd) { rotate: 0deg; }
+.title-tiles .tile:nth-child(even) { rotate: 0deg; }
+.title-tiles .word .tile:nth-child(3) { rotate: -4deg; transform-origin: bottom left; }
+.title-tiles .word:first-child .tile { color: #ffb4a8; }
+.title-tiles .word:first-child .tile.book { --cloth: #7d2424; }
+.brand .logo .tile.book { width: 22px; height: 32px; font-size: 15px; }
+.brand .logo .word, .brand .logo { border: 0; }
+
+/* ── the reading desk under a banker's lamp (hero, steps, table) ── */
+.scene::before, .step-visual, .center-stage {
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 18%, rgba(255, 220, 150, 0.22), transparent 70%),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 9px, rgba(255, 255, 255, 0.025) 9px 10px, transparent 10px 17px),
+    linear-gradient(180deg, #6a4427, #4f311b 70%, #3f2716);
+}
+.scene { background: radial-gradient(ellipse at center, rgba(255, 210, 140, 0.12) 0%, transparent 70%); }
+.scene::before { box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.55), 0 0 0 8px #2e1c0f, 0 22px 40px rgba(0, 0, 0, 0.6); border-radius: 26px; inset: 16% 12%; }
+.center-stage { box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.5), 0 0 0 9px #2e1c0f, 0 22px 44px rgba(0, 0, 0, 0.55); border-radius: 26px; }
+.step-visual { box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5); border-radius: 18px; }
+.center-stage .claim-by, .step-visual .thought, .rack-who, .outcomes > div { color: #f3e6cc; }
+.center-stage .claim-by { background: #f3ead4; color: #3a2a1a; padding: 6px 14px; border-radius: 3px; font-size: 15px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); background-image: repeating-linear-gradient(180deg, transparent 0 21px, rgba(60, 100, 160, 0.18) 21px 22px); rotate: -1deg; }
+.center-stage .claim-by.big { color: #3a2a1a; }
+
+/* ── rubber stamps ── */
+.stamp {
+  font-family: "Special Elite", "Courier New", monospace; letter-spacing: 3px; background: transparent !important;
+  border-style: double; border-width: 7px; padding: 2px 18px; opacity: 0.92; mix-blend-mode: normal;
+  filter: url(#none); text-shadow: none;
+}
+.stamp.true { color: #4ec98a; border-color: #4ec98a; }
+.stamp.false { color: #e0463c; border-color: #e0463c; }
+.stamp.mini { border-width: 4px; letter-spacing: 2px; }
+
+/* ── panels, seats, buttons in leather & brass ── */
+.panel, .steps div, .step, .seat-card, .my-area, .lobby-seat.taken { background: linear-gradient(160deg, #2a221b, #211b16); }
+.btn { background: linear-gradient(160deg, #f3d28a, var(--gold) 45%, var(--gold2)); color: #2a1b08; }
+.btn.ghost { background: var(--base); color: var(--gold); }
+.btn.liar { background: linear-gradient(160deg, #e56a5f, #b8322a 55%, #8c211b); }
+.verdict-card { background: #f3ead4; color: #2e2218; }
+.verdict-card .dim, .verdict-card .drum, .verdict-card .tap-hint { color: #6d5a44; }
+.verdict-card .loser-line { color: #2e2218; }
+.verdict-card .show-rack { box-shadow: none; background: rgba(90, 58, 34, 0.12); }
+.verdict-card .who-s { color: #2e2218; }
+.verdict-card .close-x { background: #e5d9bd; color: #6d5a44; box-shadow: none; }
+.liar-flash { background: radial-gradient(circle, rgba(120, 20, 15, 0.8), rgba(0, 0, 0, 0.88)); }
+.liar-flash h1 { font-family: "Playfair Display", Georgia, serif; font-style: italic; }
+.hearts i.on { filter: none; }

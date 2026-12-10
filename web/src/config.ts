@@ -34,9 +34,9 @@ export const GAS = {
 export type Bot = { address: string; name: string; emoji: string; style: string; bluff: number; doubt: number };
 const BOT_ADDRS = (env.VITE_BOTS ?? "").split(",").filter(Boolean);
 export const BOTS: Bot[] = [
-  { name: "Ijapa", emoji: "🐢", style: "The cunning tortoise. Rarely lies, never fooled twice.", bluff: 0.15, doubt: 0.5 },
-  { name: "Aunty Amebo", emoji: "🦜", style: "Knows everybody's business. Talks a lot, calls LIAR a lot.", bluff: 0.3, doubt: 0.62 },
-  { name: "Uncle Cap", emoji: "🧢", style: "Everything he says is cap. Bluffs like breathing.", bluff: 0.6, doubt: 0.42 },
+  { name: "Ijapa", emoji: "🐢", style: "The head librarian. Rarely lies, never fooled twice.", bluff: 0.15, doubt: 0.5 },
+  { name: "Aunty Amebo", emoji: "🦜", style: "Gossips in the quiet section. Calls LIAR on everything.", bluff: 0.3, doubt: 0.62 },
+  { name: "Uncle Cap", emoji: "🧢", style: "Swears he returned every book. Bluffs like breathing.", bluff: 0.6, doubt: 0.42 },
 ]
   .slice(0, BOT_ADDRS.length)
   .map((b, i) => ({ ...b, address: BOT_ADDRS[i] }));
