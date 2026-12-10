@@ -1,0 +1,21 @@
+# Render blueprint: one free web service that serves the game and runs the house players.
+services:
+  - type: web
+    name: liebrary
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd web && npm ci --include=optional && npm run build && cd ../bot && npm ci
+    startCommand: cd bot && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_CONTRACT
+        value: "0xE47125677c43AfC1185c333031fA3205E2219804"
+      - key: VITE_DEPLOY_BLOCK
+        value: "12308559"
+      - key: VITE_BOTS
+        value: "0xd4354092CbF6E2cFb77834b842dBAdF672dF0c34,0x0304eA20B34b16c26b06d9ac9928dd7AeC38FAE0,0xF51f4a4434733C4Cfc381D397625B1CCA83b4685"
+      - key: MNEMONIC # the house players' wallets; paste it in the Render dashboard
+        sync: false

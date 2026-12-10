@@ -12,7 +12,8 @@ import { readFileSync } from "node:fs";
 import { ethers } from "ethers";
 import { createInstance, SepoliaConfig, type FhevmInstance } from "@zama-fhe/relayer-sdk/node";
 
-for (const f of [".deployer.env", "web/.env"]) {
+const HERE = import.meta.dirname;
+for (const f of [`${HERE}/../.deployer.env`, `${HERE}/../web/.env`]) {
   try {
     process.loadEnvFile(f);
   } catch {
@@ -31,7 +32,7 @@ const provider = new ethers.JsonRpcProvider(RPC, 11155111, { staticNetwork: true
 const reader = new ethers.Contract(CONTRACT, abi, provider);
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const WORDS = readFileSync("web/public/common.txt", "utf8").split("\n").filter(Boolean);
+const WORDS = readFileSync(`${HERE}/../web/public/common.txt`, "utf8").split("\n").filter(Boolean);
 
 type Me = { name: string; wallet: ethers.HDNodeWallet; game: ethers.Contract; bluff: number; doubt: number; session?: { pk: string; pub: string; sig: string; start: number } };
 const house: Me[] = BOTS.map((b, i) => {
@@ -206,7 +207,10 @@ async function act(id: number) {
   const mine = await myTiles(me, id, turn, Number(t.tileCount[turn]));
   await sleep(1800 + Math.random() * 2600); // think, so it feels like a person
   const d = decide(me, t.claim, mine, total);
-  did.set(`${id}:${me.name}`, key);
+  // re-read: someone (or a timeout) may have moved while we were thinking
+  const again = await reader.getTable(id);
+  if (Number(again.status) !== Status.Bidding || Number(again.turn) !== turn || again.claim !== t.claim) return;
+  // mark only after the move lands: a send lost to a network blip is retried next loop
   if ("liar" in d) {
     log(`#${id} ${me.name} [${mine.join("")}] calls LIAR on ${t.claim}`);
     await (await me.game.callLiar(id, { gasLimit: GAS.liar })).wait();
@@ -214,6 +218,7 @@ async function act(id: number) {
     log(`#${id} ${me.name} [${mine.join("")}] claims ${d.word} (${(d.p * 100).toFixed(0)}%)`);
     await (await me.game.claim(id, d.word.toUpperCase(), { gasLimit: GAS.claim })).wait();
   }
+  did.set(`${id}:${me.name}`, key);
 }
 
 async function main() {

@@ -1,0 +1,17 @@
+{
+  "name": "liebrary-house",
+  "private": true,
+  "type": "module",
+  "description": "Lie-brary's always-on service: serves the web app and runs the house players",
+  "scripts": {
+    "start": "tsx server.mts"
+  },
+  "dependencies": {
+    "@zama-fhe/relayer-sdk": "0.4.1",
+    "ethers": "6.16.0",
+    "tsx": "4.23.15"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

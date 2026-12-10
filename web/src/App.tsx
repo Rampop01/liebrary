@@ -67,6 +67,14 @@ export default function App() {
   useFirstGesture();
 
   useEffect(() => {
+    // the house players live on the same server as this page: keep it awake while anyone is playing
+    const beat = () => fetch("/health").catch(() => {});
+    beat();
+    const h = setInterval(beat, 4 * 60_000);
+    return () => clearInterval(h);
+  }, []);
+
+  useEffect(() => {
     fhe().catch((e) => console.warn("FHE init", e)); // warm up the WASM while the player reads
     window.ethereum?.on?.("accountsChanged", () => {
       setSigner(null);
