@@ -368,7 +368,7 @@ export default function TableScreen(props: { id: number; session: Session | null
         <span>
           Table #{id} · <b>Round {t.round}</b>
         </span>
-        <span className="dim">{totalTiles} secret tiles on the table</span>
+        {!done && <span className="dim">{totalTiles} secret tiles on the table</span>}
       </div>
 
       {/* players */}
@@ -385,7 +385,7 @@ export default function TableScreen(props: { id: number; session: Session | null
               </b>
               <Hearts n={t.lives[s]} />
               <div className="mini-rack">
-                {Array.from({ length: t.tileCount[s] }, (_, k) => (
+                {Array.from({ length: out ? 0 : t.tileCount[s] }, (_, k) => (
                   <Tile key={k} size="s" hidden />
                 ))}
               </div>
@@ -502,7 +502,7 @@ export default function TableScreen(props: { id: number; session: Session | null
           {busy && <p className="busy">{busy}</p>}
         </section>
       )}
-      {!session && (
+      {!session && !done && (
         <p className="center">
           <button className="btn" onClick={connect}>
             Connect to see your tiles

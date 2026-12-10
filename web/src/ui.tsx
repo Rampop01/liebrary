@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { START_LIVES, avatarOf, botOf } from "./config";
+import { START_LIVES, avatarOf, bagCount, botOf } from "./config";
 import { settings, setSetting, startMusic } from "./sfx";
 import { type Profile, getProfile, short } from "./chain";
 
@@ -23,7 +23,8 @@ export function Tile(props: {
       onClick={onClick}
       title={title}
     >
-      {hidden ? "?" : ch}
+      {hidden ? "" : ch}
+      {!hidden && ch && /^[A-Z]$/.test(ch) && bagCount(ch) > 0 && size !== "s" && <sub>{bagCount(ch)}</sub>}
     </span>
   );
 }

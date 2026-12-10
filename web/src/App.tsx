@@ -306,6 +306,7 @@ function Home(props: { session: Session | null; me: string; connect: () => void;
         <p className="tag">
           Everyone has secret letters. Claim a word the whole table can spell — or shout <b className="liar-word">LIAR!</b>
         </p>
+        <HeroScene />
         <div className="cta">
           <div className="panel play-card">
             <h2>🎲 Play now</h2>
@@ -423,6 +424,65 @@ function Home(props: { session: Session | null; me: string; connect: () => void;
         </div>
       </section>
     </main>
+  );
+}
+
+// ───────────────────────── a looping mini-round, so the game explains itself ─────────────────────────
+
+const SCRIPT: { seat: number; say: string; claim?: string; stamp?: "TRUE" | "LIE!" }[] = [
+  { seat: 0, say: "CAT!", claim: "CAT" },
+  { seat: 1, say: "STARE!", claim: "STARE" },
+  { seat: 2, say: "LIAR! 🚨" },
+  { seat: -1, say: "", stamp: "TRUE" },
+  { seat: 2, say: "Ehn… small cap 😅" },
+  { seat: 0, say: "TRAIN!", claim: "TRAIN" },
+  { seat: 1, say: "PAINTERS!", claim: "PAINTERS" },
+  { seat: 0, say: "LIAR! 🚨" },
+  { seat: -1, say: "", stamp: "LIE!" },
+  { seat: 1, say: "Who told you?! 😤" },
+];
+
+function HeroScene() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((x) => (x + 1) % SCRIPT.length), 1700);
+    return () => clearInterval(t);
+  }, []);
+  // the claim on the table is the latest claim at or before this step
+  let claim = "";
+  let stamp: string | undefined;
+  for (let k = 0; k <= i; k++) {
+    if (SCRIPT[k].claim) {
+      claim = SCRIPT[k].claim!;
+      stamp = undefined;
+    }
+    if (SCRIPT[k].stamp) stamp = SCRIPT[k].stamp;
+  }
+  if (i === 0 || i === 5) stamp = undefined;
+  const step = SCRIPT[i];
+  return (
+    <div className="scene" aria-hidden>
+      {BOTS.map((b, s) => (
+        <div key={b.address} className={`scene-seat p${s} ${step.seat === s ? "talking" : ""}`}>
+          {step.seat === s && <div className={`speech ${step.say.startsWith("LIAR") ? "liar" : ""}`}>{step.say}</div>}
+          <span className="avatar">{b.emoji}</span>
+          <b>{b.name}</b>
+          <span className="scene-rack">
+            {[0, 1, 2, 3, 4].map((k) => (
+              <Tile key={k} size="s" hidden />
+            ))}
+          </span>
+        </div>
+      ))}
+      <div className="scene-center">
+        {claim && <Word key={claim} word={claim} size="m" state={stamp === "TRUE" ? "hit" : stamp === "LIE!" ? "miss" : "new"} stagger={60} />}
+        {stamp && (
+          <div key={stamp + i} className={`stamp mini ${stamp === "TRUE" ? "true" : "false"}`}>
+            {stamp}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
