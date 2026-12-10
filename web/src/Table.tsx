@@ -539,19 +539,22 @@ export default function TableScreen(props: { id: number; session: Session | null
         </div>
       )}
 
-      {verdict && <VerdictView v={verdict} t={t} me={me} onClose={() => setVerdict(null)} />}
+      {verdict && <VerdictView key={`${verdict.move.round}`} v={verdict} t={t} me={me} onClose={() => setVerdict(null)} />}
     </main>
   );
 }
 
 function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: string; onClose: () => void }) {
   const [stage, setStage] = useState(0);
+  // the page re-renders every second (turn clock): keep the latest close handler without restarting the timers
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const a = setTimeout(() => setStage(1), 2300);
     const b = setTimeout(() => setStage(2), 3500);
-    const c = setTimeout(onClose, 11000);
+    const c = setTimeout(() => close.current(), 11000);
     return () => [a, b, c].forEach(clearTimeout);
-  }, [onClose]);
+  }, [v.move]);
   const { move } = v;
   const loserName = useName(t.players[move.loser]);
   // highlight the letters that spell the word, rack by rack
@@ -571,8 +574,11 @@ function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: stri
   }, [v.shown, move.word]);
   const all = v.shown?.flat() ?? [];
   return (
-    <div className="modal verdict" onClick={stage >= 2 ? onClose : undefined}>
+    <div className="modal verdict" onClick={onClose}>
       <div className="panel verdict-card">
+        <button className="close-x" onClick={onClose} aria-label="Close">
+          ✕
+        </button>
         <p className="dim">Can the table spell…</p>
         <Word word={move.word} size="l" state={stage >= 1 ? (move.truth ? "hit" : "miss") : ""} />
         {stage === 0 && (
@@ -609,6 +615,7 @@ function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: stri
               )}
               {v.shown && <p className="dim">{spellable(move.word, all) === move.truth ? "✔ Matches the revealed tiles." : "✘ Mismatch!"}</p>}
             </div>
+            <p className="tap-hint">Tap anywhere to keep playing</p>
           </>
         )}
       </div>
