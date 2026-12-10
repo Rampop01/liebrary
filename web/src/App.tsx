@@ -16,7 +16,7 @@ import {
 } from "./chain";
 import { fhe } from "./fhe";
 import { FUND, LOW, keyBalance, keyGame, keyReady, localKey } from "./key";
-import { Avatar, Hearts, Name, SoundToggles, Tile, type Toast, Word, useFirstGesture } from "./ui";
+import { Avatar, BookDrop, Hearts, Name, SoundToggles, Tile, type Toast, Word, useFirstGesture } from "./ui";
 import { sfx } from "./sfx";
 import TableScreen from "./Table";
 
@@ -200,7 +200,7 @@ export default function App() {
       )}
 
       <footer className="foot">
-        Tiles are dealt and checked with Zama FHE on Sepolia — nobody, not even the dealer, can peek.{" "}
+        Letters go into the Book Drop encrypted with Zama FHE on Sepolia — nobody, not even the game, can peek.{" "}
         <a href={`${EXPLORER}/address/${CONTRACT}`} target="_blank">
           Contract
         </a>
@@ -273,7 +273,8 @@ function Landing() {
           <Word word="BRARY" size="l" stagger={90} />
         </h1>
         <p className="tag">
-          Everyone has secret letters. Claim a word the whole table can spell — or shout <b className="liar-word">LIAR!</b>
+          Everyone secretly drops letters into the Book Drop. Claim a word that's in the box — or shout{" "}
+          <b className="liar-word">LIAR!</b>
         </p>
         <HeroScene />
         <div className="actions">
@@ -308,29 +309,18 @@ function HowItWorks() {
 
       <div className="step">
         <div className="step-visual">
+          <BookDrop count={15} size="s" dropKey="how" />
           <div className="rack-row">
-            <span className="rack-who">You</span>
+            <span className="rack-who">You dropped</span>
             <Word word="STARE" size="m" stagger={60} />
-          </div>
-          <div className="rack-row">
-            <span className="rack-who">🐢</span>
-            {[0, 1, 2, 3, 4].map((k) => (
-              <Tile key={k} size="m" hidden />
-            ))}
-          </div>
-          <div className="rack-row">
-            <span className="rack-who">🦜</span>
-            {[0, 1, 2, 3, 4].map((k) => (
-              <Tile key={k} size="m" hidden />
-            ))}
           </div>
         </div>
         <div className="step-text">
           <span className="step-n">1</span>
-          <h3>Everyone gets 5 secret tiles</h3>
+          <h3>Everyone drops 5 secret letters into the Book Drop</h3>
           <p>
-            You can see yours. Nobody can see anyone else's — not the other players, not this website, not even the
-            blockchain. That makes <b>15 tiles on the table</b>, and you only know 5 of them.
+            The box in the middle now holds <b>15 letters</b>. You only know the 5 you dropped. Nobody can see inside — not
+            the other players, not this website, not even the blockchain.
           </p>
         </div>
       </div>
@@ -348,10 +338,10 @@ function HowItWorks() {
         </div>
         <div className="step-text">
           <span className="step-n">2</span>
-          <h3>Claim a word the WHOLE table can spell</h3>
+          <h3>Say a word that's in the box</h3>
           <p>
-            The big rule: a claim is about <b>all 15 tiles together</b>, not just yours. You open with <b>STAR</b> — safe,
-            you hold all four letters. Ijapa must go <b>longer</b>: <b>STARE</b>. He might be using your letters plus an E of his own.
+            Claims are about <b>everything in the Book Drop</b>, not just your letters. You open with <b>STAR</b> — safe, you
+            dropped all four. Ijapa must say a <b>longer</b> word: <b>STARE</b>. Your letters plus an E he dropped? Probably.
           </p>
         </div>
       </div>
@@ -399,8 +389,8 @@ function HowItWorks() {
           <span className="step-n">4</span>
           <h3>Your turn: go longer, or shout LIAR!</h3>
           <p>
-            Don't believe MASTER? Call <b>LIAR!</b> The chain counts the letters on everyone's tiles <b>while they stay
-            encrypted</b> and announces one word: TRUE or LIE. Then all the tiles flip over so everyone can see who held what.
+            Don't believe MASTER? Call <b>LIAR!</b> The chain checks inside the Book Drop <b>without opening it</b> and
+            announces one word: TRUE or LIE. Then the box is tipped out so everyone sees what was really in it.
           </p>
         </div>
       </div>
@@ -422,10 +412,10 @@ function HowItWorks() {
         </div>
         <div className="step-text">
           <span className="step-n">5</span>
-          <h3>Lose a heart, lose a tile. Last liar standing wins.</h3>
+          <h3>Lose a heart, drop one fewer letter. Last liar standing wins.</h3>
           <p>
-            Everyone starts with 3 ❤️. Each heart you lose also costs you a tile next round, so you know less and less.
-            Fresh tiles are dealt every round. The last player with hearts left wins the table.
+            Everyone starts with 3 ❤️. Each heart you lose means you drop one fewer letter next round, so you know less and
+            less. Every round starts with fresh letters. The last player with hearts left wins.
           </p>
         </div>
       </div>
@@ -433,12 +423,13 @@ function HowItWorks() {
       <div className="why">
         <h3>🔒 Why nobody can cheat</h3>
         <p>
-          Tiles are dealt with Zama's encrypted randomness and stay encrypted on-chain. Only you can decrypt yours. When
-          someone shouts LIAR, the contract counts letters on the encrypted tiles and reveals only TRUE or FALSE — no dealer,
-          no server, no peeking. After each call the round's tiles are opened so anyone can check the verdict.
+          Your letters are drawn with Zama's encrypted randomness and stay encrypted on-chain — only you can read the ones
+          you dropped. When someone shouts LIAR, the contract counts the letters inside the Book Drop without ever opening
+          it, and reveals only TRUE or LIE. No dealer, no server, no peeking. After each call the box is tipped out so
+          anyone can check the verdict.
         </p>
         <p className="dim">
-          The bag has 32 tiles with common letters more often:{" "}
+          Letters are drawn from a bag of 32, common letters more often:{" "}
           <span className="bag-inline">
             {LETTERS.map((c) => (
               <span key={c}>
@@ -608,14 +599,10 @@ function HeroScene() {
           {step.seat === s && <div className={`speech ${step.say.startsWith("LIAR") ? "liar" : ""}`}>{step.say}</div>}
           <span className="avatar">{b.emoji}</span>
           <b>{b.name}</b>
-          <span className="scene-rack">
-            {[0, 1, 2, 3, 4].map((k) => (
-              <Tile key={k} size="s" hidden />
-            ))}
-          </span>
         </div>
       ))}
       <div className="scene-center">
+        <BookDrop count={15} size="s" dropKey={i === 0 ? "a" : i === 5 ? "b" : "x"} />
         {claim && <Word key={claim} word={claim} size="m" state={stamp === "TRUE" ? "hit" : stamp === "LIE!" ? "miss" : "new"} stagger={60} />}
         {stamp && (
           <div key={stamp + i} className={`stamp mini ${stamp === "TRUE" ? "true" : "false"}`}>

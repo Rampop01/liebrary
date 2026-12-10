@@ -3,7 +3,7 @@ import { BOTS, GAS, LETTERS, MAX_WORD, MIN_WORD, Status, TURN_TIMEOUT, botOf, sp
 import { type Move, type TableView, friendlyError, getTable, history, letterOf, readGame, same, shownHandles } from "./chain";
 import { isSet, publicDecrypt, userDecrypt } from "./fhe";
 import { commonWords, dictionary } from "./words";
-import { Avatar, Confetti, Dots, Hearts, Name, Tile, type Toast, Word, useName } from "./ui";
+import { Avatar, BookDrop, Confetti, Dots, Hearts, Name, Tile, type Toast, Word, useName } from "./ui";
 import { botSay, lines, quiet, say, sfx } from "./sfx";
 import { type Session, createdId } from "./App";
 
@@ -368,7 +368,7 @@ export default function TableScreen(props: { id: number; session: Session | null
         <span>
           Table #{id} · <b>Round {t.round}</b>
         </span>
-        {!done && <span className="dim">{totalTiles} secret tiles on the table</span>}
+        {!done && <span className="dim">📚 {totalTiles} secret letters in the Book Drop</span>}
       </div>
 
       {/* players */}
@@ -384,11 +384,7 @@ export default function TableScreen(props: { id: number; session: Session | null
                 <Name addr={p} me={me} />
               </b>
               <Hearts n={t.lives[s]} />
-              <div className="mini-rack">
-                {Array.from({ length: out ? 0 : t.tileCount[s] }, (_, k) => (
-                  <Tile key={k} size="s" hidden />
-                ))}
-              </div>
+              <span className="dropped">{out ? "" : `📚 ${t.tileCount[s]} in the box`}</span>
               {onTurn && (
                 <span className="timer">
                   {s === seat ? "your turn" : <>thinking <Dots /></>} · {timeLeft}s
@@ -404,31 +400,40 @@ export default function TableScreen(props: { id: number; session: Session | null
       <section className="center-stage">
         {done ? (
           <EndScreen t={t} me={me} session={session} setToast={setToast} />
-        ) : t.claim ? (
-          <>
-            <p className="claim-by">
-              <Avatar addr={t.players[t.claimer]} size={26} /> <Name addr={t.players[t.claimer]} me={me} /> claim{same(t.players[t.claimer], me) ? "" : "s"} the table can spell
-            </p>
-            <Word word={t.claim} size="l" state="new" />
-          </>
         ) : (
-          <p className="claim-by big">
-            {t.status === Status.Bidding ? (
+          <>
+            <BookDrop
+              count={totalTiles}
+              dropKey={t.round}
+              state={t.status === Status.Checking || t.status === Status.Revealing ? "shaking" : ""}
+            />
+            {t.claim ? (
               <>
-                New round. <Name addr={t.players[t.turn]} me={me} /> {same(t.players[t.turn], me) ? "open" : "opens"} with a word of {MIN_WORD}+ letters.
+                <p className="claim-by">
+                  <Avatar addr={t.players[t.claimer]} size={26} /> <Name addr={t.players[t.claimer]} me={me} /> say
+                  {same(t.players[t.claimer], me) ? "" : "s"} the Book Drop can spell
+                </p>
+                <Word word={t.claim} size="l" state="new" />
               </>
-            ) : null}
-          </p>
+            ) : (
+              t.status === Status.Bidding && (
+                <p className="claim-by big">
+                  Everyone dropped their letters in. <Name addr={t.players[t.turn]} me={me} /> {same(t.players[t.turn], me) ? "go" : "goes"} first: a word of{" "}
+                  {MIN_WORD}+ letters that's in the box.
+                </p>
+              )
+            )}
+          </>
         )}
         {t.status === Status.Checking && (
           <div className="checking">
             <p>
-              🔐 Counting letters on {t.players.length} encrypted racks — {t.tallied}/{t.players.length} <Dots />
+              🔐 Checking the Book Drop without opening it — {t.tallied}/{t.players.length} <Dots />
             </p>
             <div className="progress">
               <i style={{ width: `${(t.tallied / t.players.length) * 100}%` }} />
             </div>
-            <p className="dim">The chain counts without decrypting. Nobody sees a single tile.</p>
+            <p className="dim">The chain counts the letters inside while they stay encrypted. Nobody peeks.</p>
           </div>
         )}
         {t.status === Status.Revealing && (
@@ -447,7 +452,7 @@ export default function TableScreen(props: { id: number; session: Session | null
       {playing && !done && (
         <section className={`my-area ${myTurn ? "active" : ""}`}>
           <div className="rack">
-            <span className="rack-label">Your secret tiles</span>
+            <span className="rack-label">You dropped these · only you can see them</span>
             <div className="rack-tiles">
               {rack
                 ? rack.map((c, i) => (
@@ -455,7 +460,7 @@ export default function TableScreen(props: { id: number; session: Session | null
                   ))
                 : t.lives[seat] > 0 && (
                     <span className="dim">
-                      Decrypting your tiles <Dots />
+                      Remembering what you dropped <Dots />
                     </span>
                   )}
               {t.lives[seat] === 0 && <span className="dim">You're out — watch the others lie.</span>}
@@ -479,8 +484,8 @@ export default function TableScreen(props: { id: number; session: Session | null
               <p className={`hint ${problem ? "bad" : word ? "ok" : ""}`}>
                 {problem ||
                   (word
-                    ? `You hold ${myCover} of ${word.length} letters. ${myCover === word.length ? "Safe!" : "The rest must be on other racks…"}`
-                    : `Longer than ${t.claim || "nothing"}. Words up to ${maxLen} letters.`)}
+                    ? `You dropped ${myCover} of these ${word.length} letters. ${myCover === word.length ? "Safe!" : "The rest must be in the box from others…"}`
+                    : `A word that's in the box, longer than ${t.claim || "nothing"}. Up to ${maxLen} letters.`)}
               </p>
               <div className="actions">
                 <button className="btn big" onClick={claim} disabled={!!busy || !word || !!problem}>
@@ -579,11 +584,11 @@ function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: stri
         <button className="close-x" onClick={onClose} aria-label="Close">
           ✕
         </button>
-        <p className="dim">Can the table spell…</p>
+        <p className="dim">Can the Book Drop spell…</p>
         <Word word={move.word} size="l" state={stage >= 1 ? (move.truth ? "hit" : "miss") : ""} />
         {stage === 0 && (
           <p className="drum">
-            🥁 checking encrypted tiles <Dots />
+            🥁 checking inside the Book Drop <Dots />
           </p>
         )}
         {stage >= 1 && <div className={`stamp ${move.truth ? "true" : "false"}`}>{move.truth ? "TRUE" : "LIE!"}</div>}
@@ -593,6 +598,7 @@ function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: stri
               💔 {same(t.players[move.loser], me) ? "You lose" : `${loserName} loses`} a life
               {move.truth ? " for a wrong LIAR call." : " for lying."}
             </p>
+            <p className="dim">What was in the box:</p>
             <div className="showdown">
               {t.players.map((p, s) =>
                 v.shown && v.shown[s]?.length ? (
@@ -610,7 +616,7 @@ function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: stri
               )}
               {!v.shown && (
                 <p className="dim">
-                  Flipping everyone's tiles <Dots />
+                  Opening the Book Drop <Dots />
                 </p>
               )}
               {v.shown && <p className="dim">{spellable(move.word, all) === move.truth ? "✔ Matches the revealed tiles." : "✘ Mismatch!"}</p>}

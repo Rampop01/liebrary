@@ -162,3 +162,34 @@ export function Dots() {
     </span>
   );
 }
+
+/**
+ * The Book Drop: the wooden returns box in the middle of the desk. Every player's secret letters go in;
+ * nobody can see inside. `dropKey` changing replays the drop (books falling into the slot).
+ */
+export function BookDrop(props: { count: number; dropKey?: string | number; size?: "s" | "m"; state?: "" | "shaking" | "open" }) {
+  const { count, dropKey, size = "m", state = "" } = props;
+  const falling = Math.min(count, 12);
+  return (
+    <div className={`bookdrop ${size} ${state}`}>
+      <div className="drop-air" key={dropKey}>
+        {Array.from({ length: falling }, (_, i) => (
+          <span
+            key={i}
+            className={`fall tile book hidden s c${i % 6}`}
+            style={{ left: `${12 + ((i * 37) % 76)}%`, animationDelay: `${i * 110}ms`, rotate: `${((i * 53) % 40) - 20}deg` }}
+          >
+            <b />
+          </span>
+        ))}
+      </div>
+      <div className="box">
+        <span className="slot" />
+        <span className="plate">BOOK DROP</span>
+        <span className="count">
+          {count} book{count === 1 ? "" : "s"} inside
+        </span>
+      </div>
+    </div>
+  );
+}
