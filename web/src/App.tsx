@@ -461,10 +461,8 @@ function PlayPage(props: { session: Session | null; me: string; connect: () => v
   const [seats, setSeats] = useState(3);
   const [mine, setMine] = useState<TableView[]>([]);
   const [tables, setTables] = useState<TableView[]>([]);
-  const [top, setTop] = useState<Profile[]>([]);
 
   useEffect(() => {
-    leaderboard().then((l) => setTop(l.slice(0, 5))).catch(() => {});
     openTables().then(setTables).catch(() => {});
     if (!me) return;
     myTables(me)
@@ -527,26 +525,7 @@ function PlayPage(props: { session: Session | null; me: string; connect: () => v
         </div>
         {busy && <p className="busy">{busy}</p>}
 
-      <section className="grid2">
-        <div className="panel">
-          <h2>🏆 Biggest liars</h2>
-          {top.length ? (
-            <ol className="mini-board">
-              {top.map((p, i) => (
-                <li key={p.address} className={p.address.toLowerCase() === me.toLowerCase() ? "me" : ""}>
-                  <span className="rank">{["🥇", "🥈", "🥉", "4", "5"][i]}</span>
-                  <Avatar addr={p.address} size={28} />
-                  <Name addr={p.address} />
-                  <b>{p.rating}</b>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="dim">Nobody yet. Be the first.</p>
-          )}
-          <a href="#/board">Full leaderboard →</a>
-        </div>
-
+      <section>
         <div className="panel">
           <h2>🃏 Your tables</h2>
           {!me ? (
