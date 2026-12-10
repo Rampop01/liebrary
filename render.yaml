@@ -12,9 +12,9 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: VITE_CONTRACT
-        value: "0xE47125677c43AfC1185c333031fA3205E2219804"
+        value: "0x3c183aE06D153e9B35C6005aeDb989099fCE80Fb"
       - key: VITE_DEPLOY_BLOCK
-        value: "12308559"
+        value: "12309422"
       - key: VITE_BOTS
         value: "0xd4354092CbF6E2cFb77834b842dBAdF672dF0c34,0x0304eA20B34b16c26b06d9ac9928dd7AeC38FAE0,0xF51f4a4434733C4Cfc381D397625B1CCA83b4685"
       - key: MNEMONIC # the house players' wallets; paste it in the Render dashboard

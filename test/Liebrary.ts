@@ -61,8 +61,8 @@ describe("Lie-brary", function () {
   }
 
   async function check(): Promise<boolean> {
-    const t = await game.getTable(1);
-    for (let i = 0; i < t.players.length; i++) await (await game.tally(1)).wait();
+    let guard = 0;
+    while (Number((await game.getTable(1)).status) === Status.Checking && guard++ < 10) await (await game.tally(1)).wait();
     expect((await game.getTable(1)).status).to.eq(Status.Revealing);
     const r = await fhevm.publicDecrypt([await game.truthHandle(1)]);
     await (await game.resolve(1, r.abiEncodedClearValues, r.decryptionProof)).wait();
@@ -174,6 +174,29 @@ describe("Lie-brary", function () {
     await expect(game.connect(s[1]).invite(1, s[2].address)).to.be.revertedWithCustomError(game, "NotHost");
     await (await game.connect(s[0]).invite(1, s[2].address)).wait();
     expect(await game.invited(1, s[2].address)).to.eq(true);
+  });
+
+  it("small tables are counted inside the LIAR call itself; big ones in batches", async function () {
+    await table(2);
+    await (await game.connect(await onTurn()).claim(1, "TEA")).wait();
+    await (await game.connect(await onTurn()).callLiar(1)).wait();
+    expect((await game.getTable(1)).status).to.eq(Status.Revealing); // 10 tiles x 2 letters: one transaction
+
+    const factory = (await ethers.getContractFactory("Liebrary")) as Liebrary__factory;
+    game = (await factory.deploy()) as Liebrary;
+    addr = await game.getAddress();
+    await table(5);
+    await (await game.connect(await onTurn()).claim(1, "PANTHERS")).wait();
+    await (await game.connect(await onTurn()).callLiar(1)).wait();
+    const t = await game.getTable(1);
+    expect(t.status).to.eq(Status.Checking); // 25 tiles x 8 letters: needs more batches
+    expect(Number(t.tallied)).to.eq(1);
+    let calls = 0;
+    while (Number((await game.getTable(1)).status) === Status.Checking) {
+      await (await game.tally(1)).wait();
+      calls++;
+    }
+    expect(calls).to.eq(4);
   });
 
   it("host can start early with 2+ players", async function () {

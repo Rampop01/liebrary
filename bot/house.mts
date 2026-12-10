@@ -170,9 +170,6 @@ async function act(id: number) {
   if (status === Status.Checking) {
     const k = `tally:${t.round}:${t.tallied}`;
     if (did.get(`${id}:help`) === k) return;
-    // give a human caller's browser a moment to do it first
-    const callerIsBot = !!seats[Number(t.caller)];
-    if (!callerIsBot && Date.now() / 1000 - Number(t.lastAction) < 6) return;
     await (await helper.game.tally(id, { gasLimit: GAS.tally })).wait();
     did.set(`${id}:help`, k);
     log(`#${id} counted rack ${Number(t.tallied) + 1}/${players.length}`);
@@ -205,7 +202,7 @@ async function act(id: number) {
   if (did.get(`${id}:${me.name}`) === key) return;
   const total = (t.tileCount as bigint[]).reduce((a, b) => a + Number(b), 0);
   const mine = await myTiles(me, id, turn, Number(t.tileCount[turn]));
-  await sleep(1800 + Math.random() * 2600); // think, so it feels like a person
+  await sleep(1000 + Math.random() * 1500); // a short think, so it feels like a person (the chain adds ~12s anyway)
   const d = decide(me, t.claim, mine, total);
   // re-read: someone (or a timeout) may have moved while we were thinking
   const again = await reader.getTable(id);
@@ -248,7 +245,7 @@ async function main() {
     } catch (e) {
       log("loop error:", (e as Error).message?.slice(0, 200));
     }
-    await sleep(2500);
+    await sleep(1500);
   }
 }
 

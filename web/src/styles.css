@@ -545,3 +545,7 @@ h1, h2, h3, .brand, .section-title, .page-head h1, .final-cta h2, .end h1 { font
 .scene .bookdrop.s .box { width: 210px; height: 74px; }
 .scene .bookdrop.s .plate { font-size: 12px; }
 .scene .bookdrop.s .count { font-size: 11px; }
+.believe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 8px 14px; border-radius: 14px; color: #f3e6cc; font-weight: 800; }
+.believe .btn.small { padding: 6px 12px; }
+.gut { font: 700 13px "Special Elite", monospace; color: var(--gold); }
+.gut-line { margin: 0; font-weight: 800; color: #2e2218; }

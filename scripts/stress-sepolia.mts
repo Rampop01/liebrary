@@ -23,10 +23,14 @@ let t = await g(a).getTable(id);
 const first = t.players[Number(t.turn)].toLowerCase() === a.address.toLowerCase() ? a : b;
 const second = first === a ? b : a;
 await send("claim TEA", g(first).claim(id, "TEA", { gasLimit: 800_000 }));
-await send("claim PANTHERS", g(second).claim(id, "PANTHERS", { gasLimit: 800_000 }));
-await send("callLiar", g(first).callLiar(id, { gasLimit: 3_000_000 }));
-await send("tally seat 0", g(a).tally(id, { gasLimit: 15_000_000 }));
-await send("tally seat 1 (+ verdict)", g(a).tally(id, { gasLimit: 15_000_000 }));
+await send("claim TREAT", g(second).claim(id, "TREAT", { gasLimit: 800_000 }));
+await send("callLiar (+ counts every rack)", g(first).callLiar(id, { gasLimit: 15_000_000 }));
+let tt = await g(a).getTable(id);
+log("after LIAR: status", tt.status, "tallied", tt.tallied);
+while (Number(tt.status) === 3) {
+  await send("tally batch", g(a).tally(id, { gasLimit: 15_000_000 }));
+  tt = await g(a).getTable(id);
+}
 const fhe = await createInstance({ ...SepoliaConfig, network: RPC });
 const h = String(await g(a).truthHandle(id));
 const r = await fhe.publicDecrypt([h]);

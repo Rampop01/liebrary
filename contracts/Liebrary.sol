@@ -21,6 +21,10 @@ contract Liebrary is ZamaEthereumConfig {
     uint8 public constant MAX_WORD = 8;
     uint64 public constant TURN_TIMEOUT = 3 minutes;
     uint16 public constant START_RATING = 1000;
+    /// FHE work per transaction is capped; a "pair" is one (tile, letter) comparison. Racks are counted in batches
+    /// that stay under both the total budget and the sequential-depth budget (tiles per count).
+    uint16 public constant PAIRS_PER_TX = 40; // verified on Sepolia: 10 tiles x 4 letters in one tx
+    uint8 public constant TILES_PER_TX = 10;
 
     enum Status {
         None,
@@ -263,30 +267,47 @@ contract Liebrary is ZamaEthereumConfig {
             }
         }
         emit LiarCalled(id, t.round, seat, t.claimer, t.claim);
+        // start counting right away: for a typical claim at a small table this is the only counting transaction
+        _tally(id, t);
     }
 
-    /// @notice Count the claimed letters among one more player's encrypted tiles. Anyone may call (the app does);
-    ///         the last call also decides TRUE/FALSE and opens the result and the round's tiles.
+    /// @notice Count the claimed letters among the next players' encrypted tiles, as many racks as fit in one
+    ///         transaction. Anyone may call (the app does); the last batch also decides TRUE/FALSE and opens the result
+    ///         and the round's tiles.
     function tally(uint256 id) external {
         Table storage t = _tables[id];
         if (t.status != Status.Checking) revert WrongStatus();
-        uint8 s = t.tallied;
+        _tally(id, t);
+    }
+
+    function _tally(uint256 id, Table storage t) private {
         Need[] storage needs = _needs[id];
         euint8[] storage counts = _counts[id];
-        for (uint8 k = 0; k < t.tileCount[s]; k++) {
-            euint8 tile = _tiles[id][s][k];
-            for (uint256 j = 0; j < needs.length; j++) {
-                ebool hit = needs[j].lo == needs[j].hi
-                    ? FHE.eq(tile, needs[j].lo)
-                    : FHE.and(FHE.ge(tile, needs[j].lo), FHE.le(tile, needs[j].hi));
-                counts[j] = FHE.add(counts[j], FHE.asEuint8(hit));
+        uint256 pairs = 0;
+        uint256 tiles = 0;
+        uint8 n = uint8(t.players.length);
+        while (t.tallied < n) {
+            uint8 s = t.tallied;
+            uint256 rack = t.tileCount[s];
+            // at least one rack per call; stop before a rack would break the budget
+            if (pairs > 0 && (pairs + rack * needs.length > PAIRS_PER_TX || tiles + rack > TILES_PER_TX)) break;
+            for (uint8 k = 0; k < rack; k++) {
+                euint8 tile = _tiles[id][s][k];
+                for (uint256 j = 0; j < needs.length; j++) {
+                    ebool hit = needs[j].lo == needs[j].hi
+                        ? FHE.eq(tile, needs[j].lo)
+                        : FHE.and(FHE.ge(tile, needs[j].lo), FHE.le(tile, needs[j].hi));
+                    counts[j] = FHE.add(counts[j], FHE.asEuint8(hit));
+                }
             }
+            pairs += rack * needs.length;
+            tiles += rack;
+            t.tallied = s + 1;
         }
         for (uint256 j = 0; j < needs.length; j++) FHE.allowThis(counts[j]);
-        t.tallied = s + 1;
-        emit Tallied(id, t.tallied, uint8(t.players.length));
+        emit Tallied(id, t.tallied, n);
 
-        if (t.tallied == t.players.length) {
+        if (t.tallied == n) {
             ebool ok = FHE.asEbool(true);
             for (uint256 j = 0; j < needs.length; j++) ok = FHE.and(ok, FHE.ge(counts[j], needs[j].count));
             FHE.allowThis(ok);
@@ -294,7 +315,7 @@ contract Liebrary is ZamaEthereumConfig {
             _truth[id] = ok;
             // showdown: everyone's tiles for this round are opened, so all can see who held what
             delete _shownCount[id];
-            for (uint8 p = 0; p < t.players.length; p++) {
+            for (uint8 p = 0; p < n; p++) {
                 _shownCount[id].push(t.tileCount[p]);
                 for (uint8 k = 0; k < t.tileCount[p]; k++) {
                     FHE.makePubliclyDecryptable(_tiles[id][p][k]);

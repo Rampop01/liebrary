@@ -8,7 +8,7 @@ tiles and answers only TRUE or FALSE. Wrong call or caught lying: lose a life an
 
 Built for the Zama Developer Program, Season 5 — Confidential Gaming. Runs on Sepolia with the Zama Protocol (FHEVM).
 
-- Contract (Sepolia): [`0xE47125677c43AfC1185c333031fA3205E2219804`](https://sepolia.etherscan.io/address/0xE47125677c43AfC1185c333031fA3205E2219804)
+- Contract (Sepolia): [`0x3c183aE06D153e9B35C6005aeDb989099fCE80Fb`](https://sepolia.etherscan.io/address/0x3c183aE06D153e9B35C6005aeDb989099fCE80Fb)
 
 ## How to play
 
@@ -81,8 +81,8 @@ npx tsx bot/house.mts                        # the house players (needs MNEMONIC
 `web/.env`:
 
 ```
-VITE_CONTRACT=0xE47125677c43AfC1185c333031fA3205E2219804
-VITE_DEPLOY_BLOCK=12308559
+VITE_CONTRACT=0x3c183aE06D153e9B35C6005aeDb989099fCE80Fb
+VITE_DEPLOY_BLOCK=12309422
 VITE_BOTS=<Ijapa>,<Aunty Amebo>,<Uncle Cap>
 ```
 

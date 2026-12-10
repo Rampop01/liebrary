@@ -8,6 +8,12 @@ import { botSay, lines, quiet, say, sfx } from "./sfx";
 import { type Session, createdId } from "./App";
 
 type Verdict = { move: Extract<Move, { kind: "resolved" }>; shown: string[][] | null };
+type Gut = { right: number; total: number };
+
+/** "Believe it?" votes on other players' claims, scored against the letters when the box is tipped out. */
+const voteKey = (id: number, me: string) => `lb-votes:${id}:${me.toLowerCase()}`;
+const loadVotes = (id: number, me: string): Record<string, boolean> => JSON.parse(localStorage.getItem(voteKey(id, me)) ?? "{}");
+export const loadGut = (): Gut => JSON.parse(localStorage.getItem("lb-gut") ?? '{"right":0,"total":0}');
 
 export default function TableScreen(props: { id: number; session: Session | null; connect: () => void; setToast: (t: Toast) => void }) {
   const { id, session, connect, setToast } = props;
@@ -22,6 +28,9 @@ export default function TableScreen(props: { id: number; session: Session | null
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [bubbles, setBubbles] = useState<Record<number, string>>({});
   const [dict, setDict] = useState<Set<string> | null>(null);
+  const [votes, setVotes] = useState<Record<string, boolean>>({});
+  const [roundGut, setRoundGut] = useState<Gut | null>(null);
+  const [gut, setGut] = useState<Gut>(loadGut());
   const stamp = useRef("");
   const seen = useRef(-1);
   const rackKey = useRef("");
@@ -33,6 +42,35 @@ export default function TableScreen(props: { id: number; session: Session | null
   useEffect(() => {
     dictionary().then(setDict).catch(() => {});
   }, []);
+  useEffect(() => {
+    if (me) setVotes(loadVotes(id, me));
+  }, [id, me]);
+
+  const vote = (believe: boolean) => {
+    if (!t) return;
+    sfx.tile(believe ? 6 : 1);
+    const v = { ...votes, [`${t.round}:${t.claim}`]: believe };
+    setVotes(v);
+    localStorage.setItem(voteKey(id, me), JSON.stringify(v));
+  };
+
+  // when the box is tipped out, score this round's votes against what was really inside
+  useEffect(() => {
+    if (!verdict?.shown || !me) return;
+    const round = verdict.move.round;
+    const scoredKey = `lb-scored:${id}:${me.toLowerCase()}:${round}`;
+    const all = verdict.shown.flat();
+    const mine = Object.entries(votes).filter(([k]) => k.startsWith(`${round}:`));
+    if (!mine.length) return setRoundGut(null);
+    const right = mine.filter(([k, believed]) => spellable(k.split(":")[1], all) === believed).length;
+    setRoundGut({ right, total: mine.length });
+    if (localStorage.getItem(scoredKey)) return;
+    localStorage.setItem(scoredKey, "1");
+    const g = loadGut();
+    const next = { right: g.right + right, total: g.total + mine.length };
+    localStorage.setItem("lb-gut", JSON.stringify(next));
+    setGut(next);
+  }, [verdict, votes, id, me]);
 
   const nameOf = useCallback(
     (s: number) => {
@@ -136,7 +174,7 @@ export default function TableScreen(props: { id: number; session: Session | null
 
   useEffect(() => {
     refresh();
-    const a = setInterval(refresh, 2500);
+    const a = setInterval(refresh, 1500);
     const b = setInterval(() => setNow(Date.now() / 1000), 1000);
     return () => {
       clearInterval(a);
@@ -177,7 +215,7 @@ export default function TableScreen(props: { id: number; session: Session | null
   useEffect(() => {
     if (!session || !t || !playing || helping.current) return;
     const mine = t.caller === seat;
-    const stalled = now - t.lastAction > 25;
+    const stalled = now - t.lastAction > 8;
     if (!(t.status === Status.Checking || t.status === Status.Revealing) || !(mine || stalled)) return;
     helping.current = true;
     (async () => {
@@ -414,6 +452,25 @@ export default function TableScreen(props: { id: number; session: Session | null
                   {same(t.players[t.claimer], me) ? "" : "s"} the Book Drop can spell
                 </p>
                 <Word word={t.claim} size="l" state="new" />
+                {playing && t.status === Status.Bidding && t.claimer !== seat && t.lives[seat] > 0 && (
+                  <div className="believe">
+                    {votes[`${t.round}:${t.claim}`] === undefined ? (
+                      <>
+                        <span>Do you believe it?</span>
+                        <button className="btn small ghost" onClick={() => vote(true)}>
+                          👍 Believe
+                        </button>
+                        <button className="btn small ghost" onClick={() => vote(false)}>
+                          👎 It's a lie
+                        </button>
+                      </>
+                    ) : (
+                      <span>
+                        Your gut says: <b>{votes[`${t.round}:${t.claim}`] ? "👍 true" : "👎 a lie"}</b> — we'll see when the box opens.
+                      </span>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               t.status === Status.Bidding && (
@@ -453,6 +510,11 @@ export default function TableScreen(props: { id: number; session: Session | null
         <section className={`my-area ${myTurn ? "active" : ""}`}>
           <div className="rack">
             <span className="rack-label">You dropped these · only you can see them</span>
+            {gut.total > 0 && (
+              <span className="gut" title="How often your 👍/👎 guesses were right">
+                🕵️ Lie detector: {gut.right}/{gut.total}
+              </span>
+            )}
             <div className="rack-tiles">
               {rack
                 ? rack.map((c, i) => (
@@ -544,12 +606,12 @@ export default function TableScreen(props: { id: number; session: Session | null
         </div>
       )}
 
-      {verdict && <VerdictView key={`${verdict.move.round}`} v={verdict} t={t} me={me} onClose={() => setVerdict(null)} />}
+      {verdict && <VerdictView key={`${verdict.move.round}`} v={verdict} t={t} me={me} gut={roundGut} onClose={() => setVerdict(null)} />}
     </main>
   );
 }
 
-function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: string; onClose: () => void }) {
+function VerdictView({ v, t, me, gut, onClose }: { v: Verdict; t: TableView; me: string; gut: Gut | null; onClose: () => void }) {
   const [stage, setStage] = useState(0);
   // the page re-renders every second (turn clock): keep the latest close handler without restarting the timers
   const close = useRef(onClose);
@@ -621,6 +683,11 @@ function VerdictView({ v, t, me, onClose }: { v: Verdict; t: TableView; me: stri
               )}
               {v.shown && <p className="dim">{spellable(move.word, all) === move.truth ? "✔ Matches the revealed tiles." : "✘ Mismatch!"}</p>}
             </div>
+            {gut && (
+              <p className="gut-line">
+                🕵️ Your gut this round: <b>{gut.right}/{gut.total}</b> right {gut.right === gut.total ? "— sharp!" : gut.right === 0 ? "— fooled!" : ""}
+              </p>
+            )}
             <p className="tap-hint">Tap anywhere to keep playing</p>
           </>
         )}

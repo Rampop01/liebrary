@@ -448,7 +448,12 @@ function HowItWorks() {
 function PlayPage(props: { session: Session | null; me: string; connect: () => void; setToast: (t: Toast) => void }) {
   const { session, me, connect, setToast } = props;
   const [busy, setBusy] = useState("");
-  const [bots, setBots] = useState(2);
+  const [picked, setPicked] = useState<string[]>(BOTS.length ? [BOTS[0].address] : []);
+  const toggleBot = (a: string, i: number) => {
+    sfx.tile(i);
+    setPicked((p) => (p.includes(a) ? (p.length > 1 ? p.filter((x) => x !== a) : p) : [...p, a]));
+  };
+  const pickedNames = BOTS.filter((b) => picked.includes(b.address)).map((b) => b.name);
   const [seats, setSeats] = useState(3);
   const [mine, setMine] = useState<TableView[]>([]);
   const [tables, setTables] = useState<TableView[]>([]);
@@ -485,17 +490,17 @@ function PlayPage(props: { session: Session | null; me: string; connect: () => v
       <div className="cta">
           <div className="panel play-card">
             <h2>🎲 Play now</h2>
-            <p className="dim">Against the house liars. Ready any time.</p>
+            <p className="dim">One on one against a house liar — the fastest game. Add more for chaos.</p>
             <div className="bot-pick">
               {BOTS.map((b, i) => (
-                <button key={b.address} className={`bot-chip ${i < bots ? "on" : ""}`} onClick={() => (sfx.tile(i), setBots(i + 1))} title={b.style}>
+                <button key={b.address} className={`bot-chip ${picked.includes(b.address) ? "on" : ""}`} onClick={() => toggleBot(b.address, i)} title={b.style}>
                   <span className="avatar">{b.emoji}</span>
                   {b.name}
                 </button>
               ))}
             </div>
-            <button className="btn big" disabled={!!busy || !BOTS.length} onClick={() => (me ? create(bots + 1, BOTS.slice(0, bots).map((b) => b.address)) : connect())}>
-              ⚡ Play with {bots} bot{bots > 1 ? "s" : ""}
+            <button className="btn big" disabled={!!busy || !picked.length} onClick={() => (me ? create(picked.length + 1, picked) : connect())}>
+              ⚡ {picked.length === 1 ? `1v1 vs ${pickedNames[0]}` : `Play vs ${pickedNames.join(" + ")}`}
             </button>
           </div>
           <div className="panel play-card">
