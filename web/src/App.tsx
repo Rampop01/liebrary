@@ -16,7 +16,7 @@ import {
 } from "./chain";
 import { fhe } from "./fhe";
 import { FUND, LOW, keyBalance, keyGame, keyReady, localKey } from "./key";
-import { Avatar, Name, SoundToggles, Tile, type Toast, Word, useFirstGesture } from "./ui";
+import { Avatar, Hearts, Name, SoundToggles, Tile, type Toast, Word, useFirstGesture } from "./ui";
 import { sfx } from "./sfx";
 import TableScreen from "./Table";
 
@@ -30,7 +30,7 @@ function useRoute() {
   const m = hash.match(/^#\/t\/(\d+)/);
   if (m) return { page: "table" as const, id: Number(m[1]) };
   if (hash.startsWith("#/board")) return { page: "board" as const, id: 0 };
-  if (hash.startsWith("#/how")) return { page: "how" as const, id: 0 };
+  if (hash.startsWith("#/play")) return { page: "play" as const, id: 0 };
   return { page: "home" as const, id: 0 };
 }
 
@@ -153,8 +153,9 @@ export default function App() {
           Lie-brary
         </a>
         <nav>
+          <a href="#/play">🎲 Play</a>
           <a href="#/board">🏆 Leaderboard</a>
-          <a href="#/how">📖 Rules</a>
+          <a href="#/" onClick={() => setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 60)}>📖 How to play</a>
           <SoundToggles />
           {!me ? (
             <button className="btn small" onClick={connect}>
@@ -192,10 +193,10 @@ export default function App() {
         <TableScreen key={route.id} id={route.id} session={session} connect={connect} setToast={setToast} />
       ) : route.page === "board" ? (
         <Board me={me} />
-      ) : route.page === "how" ? (
-        <How />
+      ) : route.page === "play" ? (
+        <PlayPage session={session} me={me} connect={connect} setToast={setToast} />
       ) : (
-        <Home session={session} me={me} connect={connect} setToast={setToast} />
+        <Landing />
       )}
 
       <footer className="foot">
@@ -261,7 +262,199 @@ function SignIn(props: { me: string; signer: ethers.Signer; profile: Profile | n
 
 // ───────────────────────── home ─────────────────────────
 
-function Home(props: { session: Session | null; me: string; connect: () => void; setToast: (t: Toast) => void }) {
+function Landing() {
+  return (
+    <main className="home">
+      <section className="hero">
+        <p className="kicker">a bluffing word game · encrypted with Zama FHE</p>
+        <h1 className="title-tiles">
+          <Word word="LIE" size="l" stagger={90} />
+          <span className="dash">-</span>
+          <Word word="BRARY" size="l" stagger={90} />
+        </h1>
+        <p className="tag">
+          Everyone has secret letters. Claim a word the whole table can spell — or shout <b className="liar-word">LIAR!</b>
+        </p>
+        <HeroScene />
+        <div className="actions">
+          <a className="btn big" href="#/play">
+            ▶ Play now
+          </a>
+          <button className="btn big ghost" onClick={() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" })}>
+            How it works ↓
+          </button>
+        </div>
+      </section>
+
+      <HowItWorks />
+
+      <section className="final-cta">
+        <h2>Ready to lie?</h2>
+        <p className="dim">A game takes about 5 minutes. The house liars are always at the table.</p>
+        <a className="btn big" href="#/play">
+          ▶ Play now
+        </a>
+      </section>
+    </main>
+  );
+}
+
+/** The rules, taught with a worked example on real tiles. */
+function HowItWorks() {
+  return (
+    <section id="how" className="how-it-works">
+      <h2 className="section-title">How it works</h2>
+      <p className="section-sub">One round, step by step. You're playing Ijapa 🐢 and Aunty Amebo 🦜.</p>
+
+      <div className="step">
+        <div className="step-visual">
+          <div className="rack-row">
+            <span className="rack-who">You</span>
+            <Word word="STARE" size="m" stagger={60} />
+          </div>
+          <div className="rack-row">
+            <span className="rack-who">🐢</span>
+            {[0, 1, 2, 3, 4].map((k) => (
+              <Tile key={k} size="m" hidden />
+            ))}
+          </div>
+          <div className="rack-row">
+            <span className="rack-who">🦜</span>
+            {[0, 1, 2, 3, 4].map((k) => (
+              <Tile key={k} size="m" hidden />
+            ))}
+          </div>
+        </div>
+        <div className="step-text">
+          <span className="step-n">1</span>
+          <h3>Everyone gets 5 secret tiles</h3>
+          <p>
+            You can see yours. Nobody can see anyone else's — not the other players, not this website, not even the
+            blockchain. That makes <b>15 tiles on the table</b>, and you only know 5 of them.
+          </p>
+        </div>
+      </div>
+
+      <div className="step">
+        <div className="step-visual">
+          <div className="claim-row">
+            <span className="rack-who">You</span>
+            <Word word="STAR" size="m" state="hit" stagger={60} />
+          </div>
+          <div className="claim-row">
+            <span className="rack-who">🐢</span>
+            <Word word="STARE" size="m" stagger={60} />
+          </div>
+        </div>
+        <div className="step-text">
+          <span className="step-n">2</span>
+          <h3>Claim a word the WHOLE table can spell</h3>
+          <p>
+            The big rule: a claim is about <b>all 15 tiles together</b>, not just yours. You open with <b>STAR</b> — safe,
+            you hold all four letters. Ijapa must go <b>longer</b>: <b>STARE</b>. He might be using your letters plus an E of his own.
+          </p>
+        </div>
+      </div>
+
+      <div className="step">
+        <div className="step-visual">
+          <div className="claim-row">
+            <span className="rack-who">🦜</span>
+            <span className="word">
+              <Tile ch="M" size="m" state="miss" />
+              {"ASTER".split("").map((c, i) => (
+                <Tile key={i} ch={c} size="m" />
+              ))}
+            </span>
+          </div>
+          <p className="thought">🤔 "I have no M… does anyone?"</p>
+        </div>
+        <div className="step-text">
+          <span className="step-n">3</span>
+          <h3>Every claim gets riskier</h3>
+          <p>
+            Aunty Amebo claims <b>MASTER</b>. You can claim a word you can't spell yourself — you're betting someone else
+            holds the missing letters. Or you're just bluffing. Nobody knows.
+          </p>
+        </div>
+      </div>
+
+      <div className="step">
+        <div className="step-visual">
+          <button className="btn big liar" tabIndex={-1}>
+            🚨 LIAR!
+          </button>
+          <div className="outcomes">
+            <div>
+              <span className="stamp mini true">TRUE</span>
+              <small>someone had an M → <b>you</b> lose a ❤️</small>
+            </div>
+            <div>
+              <span className="stamp mini false">LIE!</span>
+              <small>no M anywhere → <b>Amebo</b> loses a ❤️</small>
+            </div>
+          </div>
+        </div>
+        <div className="step-text">
+          <span className="step-n">4</span>
+          <h3>Your turn: go longer, or shout LIAR!</h3>
+          <p>
+            Don't believe MASTER? Call <b>LIAR!</b> The chain counts the letters on everyone's tiles <b>while they stay
+            encrypted</b> and announces one word: TRUE or LIE. Then all the tiles flip over so everyone can see who held what.
+          </p>
+        </div>
+      </div>
+
+      <div className="step">
+        <div className="step-visual">
+          <div className="lives-demo">
+            <Hearts n={3} /> <span className="arrow">→</span> <Hearts n={2} />
+          </div>
+          <div className="lives-demo">
+            {[0, 1, 2, 3, 4].map((k) => (
+              <Tile key={k} size="s" hidden />
+            ))}
+            <span className="arrow">→</span>
+            {[0, 1, 2, 3].map((k) => (
+              <Tile key={k} size="s" hidden />
+            ))}
+          </div>
+        </div>
+        <div className="step-text">
+          <span className="step-n">5</span>
+          <h3>Lose a heart, lose a tile. Last liar standing wins.</h3>
+          <p>
+            Everyone starts with 3 ❤️. Each heart you lose also costs you a tile next round, so you know less and less.
+            Fresh tiles are dealt every round. The last player with hearts left wins the table.
+          </p>
+        </div>
+      </div>
+
+      <div className="why">
+        <h3>🔒 Why nobody can cheat</h3>
+        <p>
+          Tiles are dealt with Zama's encrypted randomness and stay encrypted on-chain. Only you can decrypt yours. When
+          someone shouts LIAR, the contract counts letters on the encrypted tiles and reveals only TRUE or FALSE — no dealer,
+          no server, no peeking. After each call the round's tiles are opened so anyone can check the verdict.
+        </p>
+        <p className="dim">
+          The bag has 32 tiles with common letters more often:{" "}
+          <span className="bag-inline">
+            {LETTERS.map((c) => (
+              <span key={c}>
+                {c}
+                <sub>{bagCount(c)}</sub>{" "}
+              </span>
+            ))}
+          </span>{" "}
+          — no J K Q V W X Z. Words are 3–8 letters.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function PlayPage(props: { session: Session | null; me: string; connect: () => void; setToast: (t: Toast) => void }) {
   const { session, me, connect, setToast } = props;
   const [busy, setBusy] = useState("");
   const [bots, setBots] = useState(2);
@@ -295,19 +488,12 @@ function Home(props: { session: Session | null; me: string; connect: () => void;
   };
 
   return (
-    <main className="home">
-      <section className="hero">
-        <p className="kicker">a bluffing word game · encrypted with Zama FHE</p>
-        <h1 className="title-tiles">
-          <Word word="LIE" size="l" stagger={90} />
-          <span className="dash">-</span>
-          <Word word="BRARY" size="l" stagger={90} />
-        </h1>
-        <p className="tag">
-          Everyone has secret letters. Claim a word the whole table can spell — or shout <b className="liar-word">LIAR!</b>
-        </p>
-        <HeroScene />
-        <div className="cta">
+    <main className="play-page">
+      <div className="page-head">
+        <h1>Pick your table</h1>
+        <p className="dim">Play the house liars right now, or send a link to your friends.</p>
+      </div>
+      <div className="cta">
           <div className="panel play-card">
             <h2>🎲 Play now</h2>
             <p className="dim">Against the house liars. Ready any time.</p>
@@ -340,30 +526,6 @@ function Home(props: { session: Session | null; me: string; connect: () => void;
           </div>
         </div>
         {busy && <p className="busy">{busy}</p>}
-      </section>
-
-      <section className="steps">
-        <div>
-          <Tile ch="1" size="s" />
-          <b>Secret tiles</b>
-          <span>Everyone gets 5 letters. You see yours. Nobody sees anyone else's — not even the server.</span>
-        </div>
-        <div>
-          <Tile ch="2" size="s" />
-          <b>Claim a word</b>
-          <span>Say a word the WHOLE table can spell together. Each claim must be longer.</span>
-        </div>
-        <div>
-          <Tile ch="3" size="s" />
-          <b>Or shout LIAR!</b>
-          <span>The chain checks the encrypted tiles and says only TRUE or FALSE.</span>
-        </div>
-        <div>
-          <Tile ch="4" size="s" />
-          <b>Last liar standing</b>
-          <span>Wrong call or caught lying: lose a ❤️ and a tile. 3 lives each.</span>
-        </div>
-      </section>
 
       <section className="grid2">
         <div className="panel">
@@ -531,57 +693,6 @@ function Board({ me }: { me: string }) {
           </tbody>
         </table>
       )}
-    </main>
-  );
-}
-
-// ───────────────────────── rules ─────────────────────────
-
-function How() {
-  return (
-    <main className="panel how">
-      <h2>📖 How to play Lie-brary</h2>
-      <h3>1. Secret tiles</h3>
-      <p>
-        Every player gets <b>5 secret letter tiles</b>, dealt by the chain with encrypted randomness. You can see your own.
-        Nobody can see anyone else's — not the other players, not the website, not the blockchain's validators.
-      </p>
-      <h3>2. Claim a word</h3>
-      <p>
-        On your turn, claim a real word ({MIN_WORD}–{MAX_WORD} letters) that you say can be spelled using <b>all the tiles
-        on the table together</b> — yours plus everyone else's. Each claim must be <b>longer</b> than the last one. You can
-        claim words you can't spell yourself. That's the bluff.
-      </p>
-      <h3>3. Or shout LIAR!</h3>
-      <p>
-        If you don't believe the last claim, call <b>LIAR!</b>. The chain counts the letters on every encrypted tile and
-        reveals only <b>TRUE</b> or <b>FALSE</b>. Then everyone's tiles are flipped over.
-      </p>
-      <ul>
-        <li>The word was possible → the caller loses a ❤️.</li>
-        <li>The word was a lie → the claimer loses a ❤️.</li>
-      </ul>
-      <h3>4. Fewer lives, fewer tiles</h3>
-      <p>
-        Each lost life also costs a tile next round (5 → 4 → 3). Fresh tiles are dealt every round. The last player with
-        lives left wins. Stall for 3 minutes on your turn and you lose a life.
-      </p>
-      <h3>The bag</h3>
-      <p className="dim">32 tiles. Common letters come more often. No J, K, Q, V, W, X or Z — words with those can't be claimed.</p>
-      <div className="bag">
-        {LETTERS.map((c) => (
-          <span key={c} className="bag-item">
-            <Tile ch={c} size="s" />
-            <small>×{bagCount(c)}</small>
-          </span>
-        ))}
-      </div>
-      <p className="dim">
-        Each tile is drawn from all {BAG.length} independently, so two players can hold the same letter. Start lives: {START_LIVES}.
-      </p>
-      <a className="btn" href="#/">
-        Let's lie
-      </a>
     </main>
   );
 }
